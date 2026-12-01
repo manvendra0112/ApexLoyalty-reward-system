@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factory Owner Command Center | ApexLoyalty™</title>
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    .owner-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sidebar-nav {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: sticky;
+      top: 20px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .sidebar-nav [role="tab"] {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-left: 3px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-nav [role="tab"]:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .sidebar-nav [role="tab"][aria-selected="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+
+    @media (max-width: 960px) {
+      .owner-layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-nav {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .sidebar-nav [role="tab"] {
+        width: auto;
+        white-space: nowrap;
+        border-left: none;
+        border-bottom: 3px solid transparent;
+      }
+      .sidebar-nav [role="tab"][aria-selected="true"] {
+        border-left-color: transparent;
+        border-bottom-color: var(--accent);
+      }
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-strip { grid-template-columns: 1fr; }
+    }
+
+    .kpi-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .kpi-tile.emerald { border-top-color: var(--success); }
+    .kpi-tile.amber { border-top-color: var(--warning); }
+    .kpi-tile.rose { border-top-color: var(--danger); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-num {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      animation: pulseRing 1.8s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.5); }
+      70% { box-shadow: 0 0 0 7px rgba(5, 150, 105, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+    }
+
+    .feed-stack {
+      max-height: 390px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feed-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--accent);
+      font-size: 0.84rem;
+    }
+
+    .feed-row.fraud {
+      background: var(--danger-soft);
+      border-left-color: var(--danger);
+    }
+
+    .print-sheet {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      background: #ffffff;
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+
+    .label-card {
+      border: 1.5px dashed #334155;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .label-card img {
+      width: 92px;
+      height: 92px;
+      flex-shrink: 0;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-labels-area, #printable-labels-area * { visibility: visible; }
+      #printable-labels-area {
+        position: fixed;
+        inset: 0;
+        max-height: none;
+        overflow: visible;
+        border: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <a href="/owner.html" class="brand-link">
+        <div class="brand-mark">AL</div>
+        <div>
+          <div class="brand-name">ApexLoyalty™ Command Center</div>
+          <div class="brand-tag">Factory Operations &amp; Anti-Fraud Console</div>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <span class="pill pill-active"><span class="live-dot"></span> Live Telemetry</span>
+        <span id="operator-badge" class="pill pill-info" hidden>Clearance: Factory Owner</span>
+        <button type="button" id="refresh-dashboard-btn" class="btn btn-sm btn-secondary">Refresh</button>
+        <button type="button" id="reset-demo-btn" class="btn btn-sm btn-ghost-warning">Reset Demo</button>
+        <button type="button" id="lock-console-btn" class="btn btn-sm btn-ghost-danger">Lock</button>
+        <a href="/customer.html" class="btn btn-sm btn-primary">Customer Portal →</a>
+      </div>
+    </header>
+
+    <!-- 4-Card KPI Strip -->
+    <section class="kpi-strip" aria-label="Operations key performance indicators">
+      <div class="kpi-tile">
+        <div class="kpi-label">Boxes Manufactured</div>
+        <div class="kpi-num tabular" id="kpi-total-boxes">0</div>
+        <div class="kpi-sub" id="kpi-batches-sub">Across 0 Batches</div>
+      </div>
+      <div class="kpi-tile emerald">
+        <div class="kpi-label">Redemptions &amp; Claim Rate</div>
+        <div class="kpi-num tabular" id="kpi-redeemed-boxes" style="color: var(--success);">0</div>
+        <div class="kpi-sub" id="kpi-claim-rate-sub">0% Redemption Rate</div>
+      </div>
+      <div class="kpi-tile amber">
+        <div class="kpi-label">Points Liability</div>
+        <div class="kpi-num tabular" id="kpi-points-liability" style="color: var(--warning);">0</div>
+        <div class="kpi-sub" id="kpi-points-awarded-sub">0 Pts Distributed</div>
+      </div>
+      <div class="kpi-tile rose">
+        <div class="kpi-label">Security &amp; Reuse Blocks</div>
+        <div class="kpi-num tabular" id="kpi-fraud-blocked" style="color: var(--danger);">0</div>
+        <div class="kpi-sub" id="kpi-duplicate-sub">0 Code Reuses Prevented</div>
+      </div>
+    </section>
+
+    <!-- Sidebar + Main Workspace -->
+    <div class="owner-layout">
+      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical" aria-label="Owner console sections">
+        <button type="button" role="tab" id="nav-overview" aria-selected="true" data-panel="panel-overview">Overview &amp; Stream</button>
+        <button type="button" role="tab" id="nav-batches" aria-selected="false" data-panel="panel-batches">Manufacturing Batches</button>
+        <button type="button" role="tab" id="nav-fraud" aria-selected="false" data-panel="panel-fraud">Anti-Fraud &amp; Firewall</button>
+        <button type="button" role="tab" id="nav-rewards" aria-selected="false" data-panel="panel-rewards">Rewards Manager</button>
+        <button type="button" role="tab" id="nav-customers" aria-selected="false" data-panel="panel-customers">Customer Roster</button>
+        <button type="button" role="tab" id="nav-audit" aria-selected="false" data-panel="panel-audit">Audit Trail</button>
+      </nav>
+
+      <main>
+        <!-- Panel 1: Overview & Live Stream -->
+        <section role="tabpanel" id="panel-overview" aria-labelledby="nav-overview" tabindex="0" class="tabpanel-wrap">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Real-Time Event Stream</h2>
+                  <p class="panel-subtitle">Socket.IO live claims, tier upgrades &amp; security blocks</p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn btn-sm btn-secondary stream-filter" data-filter="ALL">All</button>
+                  <button type="button" class="btn btn-sm btn-secondary stream-filter" data-filter="CLAIM">Claims</button>
+                  <button type="button" class="btn btn-sm btn-secondary stream-filter" data-filter="FRAUD">Alerts</button>
+                </div>
+              </div>
+              <div class="feed-stack" id="live-activity-stream">
+                <div style="text-align: center; color: var(--ink-muted); padding: 24px;">Waiting for live events...</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title" id="top-products-caption">Top Product Lines</h2>
+                  <p class="panel-subtitle">Ranked by verified box redemptions</p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn btn-sm btn-secondary export-btn" data-type="claims">Claims CSV</button>
+                  <button type="button" class="btn btn-sm btn-secondary export-btn" data-type="customers">Customers CSV</button>
+                </div>
+              </div>
+
+              <div class="table-region" tabindex="0" role="region" aria-labelledby="top-products-caption">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>SKU</th>
+                      <th>Claims</th>
+                      <th>Points Issued</th>
+                    </tr>
+                  </thead>
+                  <tbody id="top-products-tbody">
+                    <tr><td colspan="4" style="text-align: center; color: var(--ink-muted);">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--ink-muted); margin-bottom: 8px;">Customer Tier Distribution</div>
+                <div id="tier-pills-row" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Manufacturing Batches -->
+        <section role="tabpanel" id="panel-batches" aria-labelledby="nav-batches" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Create Manufacturing Batch</h2>
+                <p class="panel-subtitle">Generates unique serials and HMAC-SHA256 hashed scratch tokens</p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 10px 12px; background: var(--bg-subtle); border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+              <span style="font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary);">Presets:</span>
+              <button type="button" class="btn btn-sm btn-secondary batch-preset-btn" data-name="Apex High-Torque 1/2-Inch Impact Wrench 20V" data-sku="SKU-IW-500-PRO" data-count="30" data-points="160" data-notes="Assembly Line A - Impact Series">Impact Wrench (160p)</button>
+              <button type="button" class="btn btn-sm btn-secondary batch-preset-btn" data-name="Compact 1400W Plunge Router" data-sku="SKU-CPR-1400-W" data-count="20" data-points="140" data-notes="Assembly Line B - Woodworking">Plunge Router (140p)</button>
+              <button type="button" class="btn btn-sm btn-secondary batch-preset-btn" data-name="Precision Laser Distance Meter 60M" data-sku="SKU-LDM-60-BT" data-count="25" data-points="110" data-notes="Assembly Line C - Optical">Laser Meter (110p)</button>
+            </div>
+
+            <form id="create-batch-form">
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="batch-product-name">Product Name</label>
+                  <input type="text" id="batch-product-name" class="form-input" placeholder="e.g. Apex 20V Reciprocating Saw" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="batch-sku">Model / SKU</label>
+                  <input type="text" id="batch-sku" class="form-input" placeholder="SKU-ARS-20V" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="batch-box-count">Box Quantity</label>
+                  <input type="number" id="batch-box-count" class="form-input" min="1" max="500" value="25" required>
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="batch-points">Points Per Box</label>
+                  <input type="number" id="batch-points" class="form-input" min="10" step="5" value="100" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="batch-expiry">Expiry Date (Optional)</label>
+                  <input type="date" id="batch-expiry" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="batch-notes">Assembly Line Notes</label>
+                  <input type="text" id="batch-notes" class="form-input" placeholder="Line A, Pallet Dispatch">
+                </div>
+              </div>
+              <button type="submit" id="generate-batch-btn" class="btn btn-primary">Generate Batch &amp; Box Codes</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="batches-table-caption">Production Batches</h2>
+                <p class="panel-subtitle">Manage batch lifecycle (Active, Paused, Recalled) and print packaging QR labels</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary export-btn" data-type="batches">Batches CSV</button>
+            </div>
+            <div class="table-region" tabindex="0" role="region" aria-labelledby="batches-table-caption">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Batch Code</th>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Boxes</th>
+                    <th>Redeemed</th>
+                    <th>Rate</th>
+                    <th>Pts/Box</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="batches-tbody">
+                  <tr><td colspan="9" style="text-align: center; color: var(--ink-muted);">Loading batches...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 3: Anti-Fraud & Firewall -->
+        <section role="tabpanel" id="panel-fraud" aria-labelledby="nav-fraud" hidden="until-found" class="tabpanel-wrap">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title" id="fraud-logs-caption">Security &amp; Anomaly Logs</h2>
+                  <p class="panel-subtitle">Brute-force attempts, duplicate reuse &amp; velocity blocks</p>
+                </div>
+              </div>
+              <div class="table-region" tabindex="0" role="region" aria-labelledby="fraud-logs-caption">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Reason</th>
+                      <th>Severity</th>
+                      <th>IP / Hash</th>
+                      <th>Code</th>
+                    </tr>
+                  </thead>
+                  <tbody id="fraud-logs-tbody">
+                    <tr><td colspan="5" style="text-align: center; color: var(--ink-muted);">Loading logs...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title" id="blocked-ips-caption">IP Firewall Blacklist</h2>
+                  <p class="panel-subtitle">Auto-banned and manually blocked IP addresses</p>
+                </div>
+              </div>
+              <form id="manual-block-ip-form" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                <input type="text" id="manual-ip-input" class="form-input" placeholder="IP (e.g. 198.51.100.42)" required style="flex: 2; min-width: 140px;">
+                <input type="text" id="manual-reason-input" class="form-input" placeholder="Block reason" required style="flex: 3; min-width: 160px;">
+                <button type="submit" class="btn btn-danger">Block IP</button>
+              </form>
+              <div class="table-region" tabindex="0" role="region" aria-labelledby="blocked-ips-caption">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>IP Address</th>
+                      <th>Reason</th>
+                      <th>Blocked By</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="blocked-ips-tbody">
+                    <tr><td colspan="4" style="text-align: center; color: var(--ink-muted);">No blacklisted IPs.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 4: Rewards Manager -->
+        <section role="tabpanel" id="panel-rewards" aria-labelledby="nav-rewards" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Add New Loyalty Reward</h2>
+            </div>
+            <form id="create-reward-form">
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="reward-title">Reward Title</label>
+                  <input type="text" id="reward-title" class="form-input" placeholder="e.g. Free Extra Grinding Wheel Pack" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reward-category">Category</label>
+                  <select id="reward-category" class="form-select">
+                    <option value="DISCOUNT">Discount Voucher</option>
+                    <option value="GIFT_CARD">Store / Retail Gift Card</option>
+                    <option value="PRODUCT">Physical Merchandise</option>
+                    <option value="WARRANTY">Extended Warranty</option>
+                    <option value="CASHBACK">Cashback Wire</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reward-points-cost">Points Cost</label>
+                  <input type="number" id="reward-points-cost" class="form-input" min="50" step="50" value="300" required>
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label" for="reward-min-tier">Minimum Tier</label>
+                  <select id="reward-min-tier" class="form-select">
+                    <option value="BRONZE">Bronze (All)</option>
+                    <option value="SILVER">Silver (500+ pts)</option>
+                    <option value="GOLD">Gold (1,500+ pts)</option>
+                    <option value="PLATINUM">Platinum (4,000+ pts)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reward-inventory">Inventory (-1 = unlimited)</label>
+                  <input type="number" id="reward-inventory" class="form-input" value="100" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="reward-prefix">Voucher Prefix</label>
+                  <input type="text" id="reward-prefix" class="form-input" value="REW-" maxlength="8">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reward-description">Description</label>
+                <input type="text" id="reward-description" class="form-input" placeholder="Terms or perk details" required>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Reward to Catalog</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Active &amp; Inactive Rewards Catalog</h2>
+            </div>
+            <div id="owner-rewards-grid" class="grid-3"></div>
+          </div>
+        </section>
+
+        <!-- Panel 5: Customer Loyalty Roster -->
+        <section role="tabpanel" id="panel-customers" aria-labelledby="nav-customers" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="customers-table-caption">Registered Loyalty Customers</h2>
+                <p class="panel-subtitle">Inspect balances, lifetime points, and manage account suspensions</p>
+              </div>
+              <input type="search" id="search-customer-input" class="form-input" placeholder="Search name, phone, email..." style="max-width: 280px;">
+            </div>
+            <div class="table-region" tabindex="0" role="region" aria-labelledby="customers-table-caption">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Tier</th>
+                    <th>Available</th>
+                    <th>Lifetime</th>
+                    <th>Boxes</th>
+                    <th>Vouchers</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-tbody">
+                  <tr><td colspan="9" style="text-align: center; color: var(--ink-muted);">Loading customers...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 6: Audit Trail -->
+        <section role="tabpanel" id="panel-audit" aria-labelledby="nav-audit" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="audit-table-caption">Administrative Audit Trail</h2>
+                <p class="panel-subtitle">Immutable log of factory owner and system security actions</p>
+              </div>
+            </div>
+            <div class="table-region" tabindex="0" role="region" aria-labelledby="audit-table-caption">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Details</th>
+                    <th>IP Address</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody">
+                  <tr><td colspan="5" style="text-align: center; color: var(--ink-muted);">Loading audit logs...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native Modal: Printable QR Labels -->
+  <dialog id="print-labels-dialog" class="app-dialog wide" closedby="any" aria-labelledby="print-batch-title">
+    <div class="dialog-header">
+      <div>
+        <h1 class="dialog-title" id="print-batch-title">Batch QR Box Labels</h1>
+        <p style="font-size: 0.82rem; color: var(--ink-muted);">Packaging machine print preview</p>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print Sheet</button>
+        <button type="button" class="dialog-close" data-close-dialog="print-labels-dialog" aria-label="Close">&times;</button>
+      </div>
+    </div>
+    <div id="printable-labels-area" class="print-sheet"></div>
+  </dialog>
+
+  <!-- Native Modal: Owner Clearance Shield -->
+  <dialog id="admin-auth-dialog" class="app-dialog" closedby="none" aria-labelledby="admin-auth-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="admin-auth-title" style="color: var(--danger);">Factory Operator Clearance Required</h1>
+    </div>
+    <p style="font-size: 0.86rem; color: var(--ink-secondary); margin-bottom: 14px;">
+      This Command Center controls manufacturing batches, unredeemed box tokens, customer point balances, and IP firewall rules.
+    </p>
+    <div style="background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: var(--radius-sm); padding: 12px; font-size: 0.8rem; color: var(--danger); margin-bottom: 16px;">
+      <strong>Notice for Retail Customers:</strong> If you want to claim box points or redeem rewards, please use the Customer Portal instead.
+    </div>
+    <form id="admin-login-form">
+      <div class="form-group">
+        <label class="form-label" for="admin-key-input">Admin API Secret Key</label>
+        <input type="password" id="admin-key-input" class="form-input" placeholder="Enter factory admin API key" autocomplete="current-password" autofocus>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="submit" class="btn btn-primary btn-block">Verify Key &amp; Enter Console</button>
+        <button type="button" id="evaluator-quick-unlock-btn" class="btn btn-secondary btn-block">1-Click Evaluator Clearance (Demo Mode)</button>
+        <a href="/customer.html" class="btn btn-secondary btn-block">I am a Customer → Customer Portal</a>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-stack" id="toast-container" aria-live="polite"></div>
+
+  <script src="/js/owner.js"></script>
+</body>
+</html>

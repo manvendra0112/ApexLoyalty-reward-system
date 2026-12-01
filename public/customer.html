@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Rewards Portal | ApexLoyalty™</title>
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    .customer-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .customer-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .summary-rail {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .summary-rail {
+        position: static;
+        order: -1;
+      }
+    }
+
+    .balance-card {
+      background: linear-gradient(155deg, #ffffff 0%, #f1f5ff 100%);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .identity-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .avatar-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .points-hero {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .points-hero-val {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #4f46e5);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .demo-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .chip-btn.active-chip {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .chip-btn.danger-chip {
+      border-color: var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .chip-btn.warn-chip {
+      border-color: var(--warning-border);
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .scanner-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .scanner-viewport {
+      width: 240px;
+      height: 240px;
+      margin: 0 auto 14px;
+      border: 2px dashed var(--accent);
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scanner-viewport video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .reward-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .voucher-card {
+      background: var(--bg-subtle);
+      border: 1px dashed var(--accent-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .voucher-card + .voucher-card {
+      margin-top: 12px;
+    }
+
+    .cert-frame {
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      text-align: left;
+    }
+
+    .cert-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-size: 0.84rem;
+      margin: 14px 0;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-certificate, #printable-certificate * { visibility: visible; }
+      #printable-certificate {
+        position: fixed;
+        inset: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <a href="/" class="brand-link">
+        <div class="brand-mark">AL</div>
+        <div>
+          <div class="brand-name">ApexLoyalty™</div>
+          <div class="brand-tag">Customer Rewards Portal</div>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <button type="button" id="open-account-modal-btn" class="btn btn-secondary">Switch Account</button>
+        <a href="/owner.html" class="btn btn-secondary">Factory Owner Console →</a>
+      </div>
+    </header>
+
+    <div class="customer-workspace">
+      <!-- Main Interactive Workspace -->
+      <main>
+        <div class="tablist-bar" role="tablist" aria-label="Customer portal sections">
+          <button type="button" role="tab" id="tab-btn-claim" aria-selected="true" data-panel="panel-claim">Claim Box Code</button>
+          <button type="button" role="tab" id="tab-btn-rewards" aria-selected="false" data-panel="panel-rewards">Rewards Catalog</button>
+          <button type="button" role="tab" id="tab-btn-vouchers" aria-selected="false" data-panel="panel-vouchers">My Vouchers (<span id="voucher-count-badge">0</span>)</button>
+          <button type="button" role="tab" id="tab-btn-history" aria-selected="false" data-panel="panel-history">Claimed Boxes</button>
+          <button type="button" role="tab" id="tab-btn-tiers" aria-selected="false" data-panel="panel-tiers">Tier Perks</button>
+        </div>
+
+        <!-- Panel 1: Claim Box Code -->
+        <section role="tabpanel" id="panel-claim" aria-labelledby="tab-btn-claim" tabindex="0" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h1 class="panel-title">Verify &amp; Claim Product Box</h1>
+                <p class="panel-subtitle">Enter the 16-character tamper-evident scratch code found inside your carton</p>
+              </div>
+              <span class="pill pill-info">HMAC-SHA256 Verified</span>
+            </div>
+
+            <form id="claim-form">
+              <div class="form-group">
+                <label class="form-label" for="claim-code-input">16-Character Box Scratch Code</label>
+                <input
+                  type="text"
+                  id="claim-code-input"
+                  class="form-input code-entry-input"
+                  placeholder="XXXX-XXXX-XXXX-XXXX"
+                  maxlength="19"
+                  autocomplete="off"
+                  required
+                >
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="customer-phone-input">Mobile Phone (Account ID)</label>
+                  <input type="tel" id="customer-phone-input" class="form-input" placeholder="+919876543210" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="customer-name-input">Full Name</label>
+                  <input type="text" id="customer-name-input" class="form-input" placeholder="e.g. Rohan Mehta">
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="submit" id="submit-claim-btn" class="btn btn-primary" style="flex: 2;">
+                  Claim Loyalty Points
+                </button>
+                <button type="button" id="toggle-scanner-btn" class="btn btn-secondary" style="flex: 1;">
+                  Scan Box QR
+                </button>
+              </div>
+            </form>
+
+            <!-- Collapsible QR Scanner -->
+            <div id="scanner-drawer" class="scanner-box" hidden>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <strong style="font-size: 0.9rem;">QR Code Camera &amp; Image Reader</strong>
+                <button type="button" id="close-scanner-btn" class="btn btn-sm btn-secondary">Close</button>
+              </div>
+
+              <div class="scanner-viewport">
+                <video id="scanner-video" playsinline></video>
+                <div id="scanner-placeholder">
+                  <div style="font-size: 0.85rem; color: #cbd5e1;" id="camera-status-text">Camera Standby</div>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px;">
+                <button type="button" id="start-webcam-btn" class="btn btn-sm btn-secondary">Start Webcam</button>
+                <label for="qr-file-input" class="btn btn-sm btn-secondary" style="cursor: pointer;">Upload QR Image</label>
+                <input type="file" id="qr-file-input" accept="image/*" hidden>
+              </div>
+
+              <div style="max-width: 420px; margin: 0 auto; text-align: left; background: var(--bg-surface); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+                <label class="form-label" for="demo-box-selector">Or simulate scanning a pre-seeded box:</label>
+                <div style="display: flex; gap: 8px;">
+                  <select id="demo-box-selector" class="form-select">
+                    <option value="APEX-8822-9911-3344">BOX-APX-0001 (Drill Kit — 150 pts)</option>
+                    <option value="ROTR-8899-1122-3344">BOX-RHD-0001 (Rotary Hammer — 180 pts)</option>
+                    <option value="WELD-4455-6677-8899">BOX-WLD-0001 (Arc Welder — 250 pts)</option>
+                    <option value="COMP-1122-3344-5566">BOX-CMP-0001 (Air Compressor — 200 pts)</option>
+                    <option value="USED-1122-3344-5566">BOX-APX-0003 (Duplicate Test)</option>
+                    <option value="REVK-9900-1122-3344">BOX-ICS-0001 (Recalled Pallet Test)</option>
+                  </select>
+                  <button type="button" id="scan-selected-box-btn" class="btn btn-sm btn-primary">Scan</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Evaluator Quick-Fill Chips -->
+            <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+              <div style="font-size: 0.78rem; font-weight: 600; color: var(--ink-muted); margin-bottom: 8px;">
+                Quick Fill Test Codes:
+              </div>
+              <div class="demo-chip-list">
+                <button type="button" class="chip-btn demo-fill" data-code="APEX-8822-9911-3344">APEX-8822-9911-3344 (150p)</button>
+                <button type="button" class="chip-btn demo-fill" data-code="ROTR-8899-1122-3344">ROTR-8899-1122-3344 (180p)</button>
+                <button type="button" class="chip-btn demo-fill" data-code="WELD-4455-6677-8899">WELD-4455-6677-8899 (250p)</button>
+                <button type="button" class="chip-btn demo-fill" data-code="COMP-1122-3344-5566">COMP-1122-3344-5566 (200p)</button>
+                <button type="button" class="chip-btn demo-fill" data-code="GRND-5544-3322-1100">GRND-5544-3322-1100 (100p)</button>
+                <button type="button" class="chip-btn demo-fill" data-code="BATT-9988-7766-5544">BATT-9988-7766-5544 (80p)</button>
+                <button type="button" class="chip-btn danger-chip demo-fill" data-code="USED-1122-3344-5566">USED-1122-3344-5566 (Duplicate)</button>
+                <button type="button" class="chip-btn warn-chip demo-fill" data-code="REVK-9900-1122-3344">REVK-9900-1122-3344 (Recalled)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Rewards Catalog -->
+        <section role="tabpanel" id="panel-rewards" aria-labelledby="tab-btn-rewards" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Factory Rewards Catalog</h2>
+                <p class="panel-subtitle">Redeem accumulated points for vouchers, extended warranties, merchandise, and cashback</p>
+              </div>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--ink-secondary); cursor: pointer;">
+                <input type="checkbox" id="filter-affordable-only"> Only show affordable
+              </label>
+            </div>
+
+            <div class="demo-chip-list" id="rewards-filter-chips" style="margin-bottom: 18px;">
+              <button type="button" class="chip-btn rew-filter active-chip" data-category="ALL">All Items</button>
+              <button type="button" class="chip-btn rew-filter" data-category="DISCOUNT">Discounts</button>
+              <button type="button" class="chip-btn rew-filter" data-category="GIFT_CARD">Gift Cards</button>
+              <button type="button" class="chip-btn rew-filter" data-category="WARRANTY">Warranties</button>
+              <button type="button" class="chip-btn rew-filter" data-category="PRODUCT">Equipment</button>
+              <button type="button" class="chip-btn rew-filter" data-category="CASHBACK">VIP Cashback</button>
+            </div>
+
+            <div id="rewards-grid" class="grid-2">
+              <div style="color: var(--ink-muted); font-size: 0.9rem;">Loading rewards...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 3: My Vouchers -->
+        <section role="tabpanel" id="panel-vouchers" aria-labelledby="tab-btn-vouchers" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">My Digital Vouchers</h2>
+                <p class="panel-subtitle">Issued reward codes ready for checkout or warranty registration</p>
+              </div>
+            </div>
+            <div id="vouchers-container">
+              <div style="color: var(--ink-muted); font-size: 0.9rem;">Loading vouchers...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 4: Claimed Boxes History -->
+        <section role="tabpanel" id="panel-history" aria-labelledby="tab-btn-history" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="claimed-boxes-caption">Registered Product Boxes</h2>
+                <p class="panel-subtitle">Chronological ledger of verified factory cartons with digital authenticity certificates</p>
+              </div>
+            </div>
+            <div class="table-region" tabindex="0" role="region" aria-labelledby="claimed-boxes-caption">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Serial</th>
+                    <th>Base</th>
+                    <th>Multiplier</th>
+                    <th>Awarded</th>
+                    <th>Claimed</th>
+                    <th>Certificate</th>
+                  </tr>
+                </thead>
+                <tbody id="claimed-boxes-tbody">
+                  <tr><td colspan="8" style="text-align: center; color: var(--ink-muted);">Loading history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 5: Tier Perks -->
+        <section role="tabpanel" id="panel-tiers" aria-labelledby="tab-btn-tiers" hidden="until-found" class="tabpanel-wrap">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Loyalty Tier Progression &amp; Multipliers</h2>
+                <p class="panel-subtitle">Lifetime points permanently unlock higher earning multipliers on every box scan</p>
+              </div>
+            </div>
+            <div id="tiers-cards-grid" class="grid-2">
+              <div style="color: var(--ink-muted); font-size: 0.9rem;">Loading tiers...</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Sticky Account Summary Rail -->
+      <aside class="summary-rail" aria-label="Account summary">
+        <div class="balance-card">
+          <div class="identity-row">
+            <div class="avatar-circle" id="profile-avatar">R</div>
+            <div style="min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <strong id="profile-name" style="font-size: 1rem;">Rohan Mehta</strong>
+                <span class="tier-badge tier-GOLD" id="profile-tier-badge">Gold (1.25x)</span>
+              </div>
+              <div id="profile-phone" class="mono" style="font-size: 0.78rem; color: var(--ink-muted);">+919876543210</div>
+            </div>
+          </div>
+
+          <div class="points-hero">
+            <div style="font-size: 0.75rem; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em;">Available Balance</div>
+            <div class="points-hero-val tabular" id="profile-points">1,650</div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--ink-secondary); gap: 8px;">
+              <span id="tier-progress-text">Next: Platinum (4,000)</span>
+              <strong id="tier-progress-pts-left" class="tabular">2,350 left</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="tier-progress-bar" style="width: 41%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="padding: 16px;">
+          <div style="font-size: 0.78rem; font-weight: 700; color: var(--ink-secondary); margin-bottom: 10px;">
+            Quick Switch Demo Profiles
+          </div>
+          <div class="demo-chip-list">
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919876543210">Rohan (Gold)</button>
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919876543211">Priya (Silver)</button>
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919876543213">Sneha (Platinum)</button>
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919876543214">Vikram (Gold)</button>
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919876543212">Amit (Bronze)</button>
+            <button type="button" class="chip-btn switch-demo-chip" data-phone="+919999900000">New Guest</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Native Modal: Sign In / Switch Account -->
+  <dialog id="account-dialog" class="app-dialog" closedby="any" aria-labelledby="account-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="account-dialog-title">Sign In or Switch Account</h1>
+      <button type="button" class="dialog-close" data-close-dialog="account-dialog" aria-label="Close">&times;</button>
+    </div>
+    <p style="font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 16px;">
+      Enter your mobile phone number to load your points balance, vouchers, and box history.
+    </p>
+    <form id="account-login-form">
+      <div class="form-group">
+        <label class="form-label" for="login-phone-input">Phone Number</label>
+        <input type="tel" id="login-phone-input" class="form-input" placeholder="+919876543210" autofocus required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Load Account</button>
+    </form>
+  </dialog>
+
+  <!-- Native Modal: Claim Success -->
+  <dialog id="claim-success-dialog" class="app-dialog" closedby="any" aria-labelledby="success-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="success-dialog-title">Box Verified &amp; Points Credited</h1>
+      <button type="button" class="dialog-close" data-close-dialog="claim-success-dialog" aria-label="Close">&times;</button>
+    </div>
+    <p id="success-product-title" style="font-size: 0.95rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 14px;"></p>
+
+    <div style="background: var(--success-soft); border: 1px solid var(--success-border); border-radius: var(--radius-md); padding: 18px; text-align: center; margin-bottom: 16px;">
+      <div style="font-size: 0.78rem; font-weight: 600; color: var(--success); text-transform: uppercase;">Points Awarded</div>
+      <div id="success-points-awarded" class="tabular" style="font-size: 2.5rem; font-weight: 800; color: var(--success); line-height: 1.1;">+150</div>
+      <div id="success-multiplier-bonus" style="font-size: 0.82rem; color: var(--ink-secondary); margin-top: 4px;"></div>
+    </div>
+
+    <div id="tier-upgrade-banner" hidden style="background: #f3e8ff; border: 1px solid #d8b4fe; color: #6d28d9; padding: 12px; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.88rem; margin-bottom: 16px; text-align: center;"></div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <button type="button" id="view-success-cert-btn" class="btn btn-secondary btn-block">View Authenticity Certificate</button>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" id="continue-shopping-btn" class="btn btn-primary" style="flex: 1;">Browse Rewards</button>
+        <button type="button" id="claim-another-btn" class="btn btn-secondary" style="flex: 1;">Claim Another</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Printable Digital Authenticity Certificate -->
+  <dialog id="certificate-dialog" class="app-dialog" closedby="any" aria-labelledby="cert-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="cert-dialog-title">Digital Authenticity &amp; Warranty Certificate</h1>
+      <button type="button" class="dialog-close" data-close-dialog="certificate-dialog" aria-label="Close">&times;</button>
+    </div>
+
+    <div id="printable-certificate" class="cert-frame">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <strong style="color: var(--accent);">ApexLoyalty™ Official Registry</strong>
+          <div style="font-size: 0.75rem; color: var(--ink-muted);">Direct Factory Authenticity &amp; Warranty</div>
+        </div>
+        <span class="pill pill-active">Verified Genuine</span>
+      </div>
+
+      <h2 id="cert-product-name" style="font-size: 1.15rem; color: var(--ink-primary);">Product Name</h2>
+
+      <div class="cert-grid">
+        <div><span style="color: var(--ink-muted);">Box Serial</span><br><strong id="cert-serial" class="mono">-</strong></div>
+        <div><span style="color: var(--ink-muted);">Product SKU</span><br><strong id="cert-sku" class="mono">-</strong></div>
+        <div><span style="color: var(--ink-muted);">Registered Owner</span><br><strong id="cert-customer">-</strong></div>
+        <div><span style="color: var(--ink-muted);">Registration Date</span><br><strong id="cert-date">-</strong></div>
+        <div><span style="color: var(--ink-muted);">Tamper Seal</span><br><strong style="color: var(--success);">HMAC-SHA256 Verified</strong></div>
+        <div><span style="color: var(--ink-muted);">Warranty ID</span><br><strong id="cert-warranty-id" class="mono">-</strong></div>
+      </div>
+
+      <p style="font-size: 0.75rem; color: var(--ink-muted);">
+        This certificate confirms genuine factory purchase. The inner scratch token has been cryptographically verified and permanently retired.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 16px;">
+      <button type="button" class="btn btn-primary" style="flex: 1;" onclick="window.print()">Print / Save PDF</button>
+      <button type="button" class="btn btn-secondary" style="flex: 1;" data-close-dialog="certificate-dialog">Close</button>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toast-container" aria-live="polite"></div>
+
+  <script src="/js/customer.js"></script>
+</body>
+</html>

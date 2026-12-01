@@ -1,0 +1,100 @@
+[
+  {
+    "claimCode": "APEX-8822-9911-3344",
+    "serialNumber": "BOX-APX-0001",
+    "points": 150,
+    "status": "ACTIVE",
+    "description": "Active Box Code (150 pts) - Apex Pro Cordless Drill Kit"
+  },
+  {
+    "claimCode": "APEX-7733-4455-6677",
+    "serialNumber": "BOX-APX-0002",
+    "points": 150,
+    "status": "ACTIVE",
+    "description": "Active Box Code (150 pts) - Apex Pro Cordless Drill Kit"
+  },
+  {
+    "claimCode": "GRND-5544-3322-1100",
+    "serialNumber": "BOX-PAG-0001",
+    "points": 100,
+    "status": "ACTIVE",
+    "description": "Active Box Code (100 pts) - Precision Angle Grinder"
+  },
+  {
+    "claimCode": "BATT-9988-7766-5544",
+    "serialNumber": "BOX-SLB-0001",
+    "points": 80,
+    "status": "ACTIVE",
+    "description": "Active Box Code (80 pts) - Smart Lithium Battery"
+  },
+  {
+    "claimCode": "USED-1122-3344-5566",
+    "serialNumber": "BOX-APX-0003",
+    "points": 150,
+    "status": "REDEEMED",
+    "description": "Already Redeemed Code (For testing duplicate rejection)"
+  },
+  {
+    "claimCode": "REVK-9900-1122-3344",
+    "serialNumber": "BOX-ICS-0001",
+    "points": 120,
+    "status": "REVOKED",
+    "description": "Revoked Batch Code (For testing pallet recall security)"
+  },
+  {
+    "claimCode": "ROTR-8899-1122-3344",
+    "serialNumber": "BOX-RHD-0001",
+    "points": 180,
+    "status": "ACTIVE",
+    "description": "Active Box Code (180 pts) - Rotary Hammer Drill"
+  },
+  {
+    "claimCode": "WELD-4455-6677-8899",
+    "serialNumber": "BOX-WLD-0001",
+    "points": 250,
+    "status": "ACTIVE",
+    "description": "Active Box Code (250 pts) - Inverter Arc Welder"
+  },
+  {
+    "claimCode": "COMP-1122-3344-5566",
+    "serialNumber": "BOX-CMP-0001",
+    "points": 200,
+    "status": "ACTIVE",
+    "description": "Active Box Code (200 pts) - Silent Air Compressor"
+  },
+  {
+    "claimCode": "PAG2-8833-2211-4455",
+    "serialNumber": "BOX-PAG-0002",
+    "points": 100,
+    "status": "REDEEMED",
+    "description": "Historical Claim - Priya Sharma (Angle Grinder)"
+  },
+  {
+    "claimCode": "RHD2-9911-3344-5566",
+    "serialNumber": "BOX-RHD-0002",
+    "points": 180,
+    "status": "REDEEMED",
+    "description": "Historical Claim - Sneha Joshi (Rotary Hammer)"
+  },
+  {
+    "claimCode": "BH3X-FRY7-3JVF-42UD",
+    "serialNumber": "BOX-APX-0004",
+    "points": 150,
+    "status": "ACTIVE",
+    "description": "Fresh Unclaimed Box #4 - Apex Pro Drill Kit"
+  },
+  {
+    "claimCode": "MWBF-PQ5R-NMT9-ZS7W",
+    "serialNumber": "BOX-APX-0005",
+    "points": 150,
+    "status": "ACTIVE",
+    "description": "Fresh Unclaimed Box #5 - Apex Pro Drill Kit"
+  },
+  {
+    "claimCode": "B6VD-7FU7-WAFQ-TZZ6",
+    "serialNumber": "BOX-APX-0006",
+    "points": 150,
+    "status": "ACTIVE",
+    "description": "Fresh Unclaimed Box #6 - Apex Pro Drill Kit"
+  }
+]

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ApexLoyalty™ — Physical Box Loyalty &amp; Factory Operations</title>
+  <link rel="stylesheet" href="/css/theme.css">
+  <style>
+    .hero-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 40px 36px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 32px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-banner {
+        grid-template-columns: 1fr;
+        padding: 28px 22px;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+
+    .hero-copy {
+      font-size: 1rem;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+      max-width: 58ch;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .trust-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .trust-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .trust-tile-num {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .trust-tile-label {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .workspace-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: var(--shadow-xs);
+      border-top: 4px solid var(--accent);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .workspace-card.owner-accent {
+      border-top-color: #0f172a;
+    }
+
+    .workspace-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .workspace-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .workspace-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-bottom: 8px;
+    }
+
+    .workspace-desc {
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .check-dot {
+      color: var(--success);
+      font-weight: 800;
+    }
+  </style>
+  <script>
+    // Preserve deep-linked QR claims (?code=...&serial=...) by forwarding to customer portal
+    if (window.location.search.includes('code=')) {
+      window.location.replace('/customer.html' + window.location.search);
+    }
+  </script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a href="/" class="brand-link">
+        <div class="brand-mark">AL</div>
+        <div>
+          <div class="brand-name">ApexLoyalty™</div>
+          <div class="brand-tag">Physical Box Verification &amp; Rewards Platform</div>
+        </div>
+      </a>
+      <nav class="topbar-actions" aria-label="Primary navigation">
+        <a href="/customer.html" class="btn btn-secondary">Customer Portal</a>
+        <a href="/owner.html" class="btn btn-primary">Factory Owner Console</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero-banner">
+        <div>
+          <div class="eyebrow">Cryptographic Box Tokens • Light Ops Suite</div>
+          <h1 class="hero-title">Turn Every Factory Box Into Verified Customer Loyalty</h1>
+          <p class="hero-copy">
+            Customers prove physical purchase using tamper-evident inner scratch codes and QR links—no paper receipts required. Factory leadership monitors redemptions, recalls compromised pallets, and manages rewards in real time.
+          </p>
+          <div class="hero-cta-row">
+            <a href="/customer.html" class="btn btn-primary">Open Customer Portal →</a>
+            <a href="/owner.html" class="btn btn-secondary">Open Factory Command Center</a>
+          </div>
+        </div>
+
+        <div class="trust-grid" aria-label="System security highlights">
+          <div class="trust-tile">
+            <div class="trust-tile-num tabular">HMAC-SHA256</div>
+            <div class="trust-tile-label">Salted token digests at rest; zero plaintext scratch codes in SQLite.</div>
+          </div>
+          <div class="trust-tile">
+            <div class="trust-tile-num tabular">409 Atomic</div>
+            <div class="trust-tile-label">Immediate transaction locks prevent concurrent double-spending.</div>
+          </div>
+          <div class="trust-tile">
+            <div class="trust-tile-num tabular">4 Tiers</div>
+            <div class="trust-tile-label">Bronze 1.0x up to Platinum 1.5x multiplier progression.</div>
+          </div>
+          <div class="trust-tile">
+            <div class="trust-tile-num tabular">Live Stream</div>
+            <div class="trust-tile-label">Socket.IO telemetry for claims, tier upgrades, and fraud blocks.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2" style="margin-bottom: 24px;" aria-label="Workspace portals">
+        <article class="workspace-card">
+          <div>
+            <div class="workspace-kicker">End-Consumer Experience</div>
+            <h2 class="workspace-title">Customer Rewards Portal</h2>
+            <p class="workspace-desc">
+              Zero-download mobile and desktop web portal for claiming inner-box scratch tokens, browsing rewards, and downloading digital warranty certificates.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-dot">✓</span> 16-character code entry, QR camera scan, and image upload</li>
+              <li><span class="check-dot">✓</span> Instant phone-based profile lookup &amp; tier multiplier calculation</li>
+              <li><span class="check-dot">✓</span> Filterable rewards catalog &amp; instant digital voucher wallet</li>
+              <li><span class="check-dot">✓</span> Printable Digital Authenticity &amp; Warranty Certificates</li>
+            </ul>
+          </div>
+          <a href="/customer.html" class="btn btn-primary btn-block">Launch Customer Portal →</a>
+        </article>
+
+        <article class="workspace-card owner-accent">
+          <div>
+            <div class="workspace-kicker">Manufacturer Operations</div>
+            <h2 class="workspace-title">Factory Owner Command Center</h2>
+            <p class="workspace-desc">
+              Role-gated operations console for generating manufacturing batches, printing packaging QR sheets, tracking points liability, and blocking fraud.
+            </p>
+            <ul class="check-list">
+              <li><span class="check-dot">✓</span> Live Socket.IO activity stream for claims and security alerts</li>
+              <li><span class="check-dot">✓</span> Batch generator with Pause / Active / Recall lifecycle controls</li>
+              <li><span class="check-dot">✓</span> IP firewall blacklist, rate-limit alerts, and account suspension</li>
+              <li><span class="check-dot">✓</span> Rewards inventory manager, audit trail, and CSV exports</li>
+            </ul>
+          </div>
+          <a href="/owner.html" class="btn btn-secondary btn-block">Launch Owner Console →</a>
+        </article>
+      </section>
+
+      <section class="panel" aria-labelledby="demo-codes-heading">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="demo-codes-heading">Quick Evaluator Test Codes</h2>
+            <p class="panel-subtitle">Pre-seeded scratch tokens to test valid claims, duplicate rejection, and pallet recalls</p>
+          </div>
+          <a href="/customer.html" class="btn btn-sm btn-secondary">Go to Claim Form</a>
+        </div>
+
+        <div class="table-region" tabindex="0" role="region" aria-labelledby="demo-codes-heading">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Claim Code</th>
+                <th>Box Serial</th>
+                <th>Base Points</th>
+                <th>Expected Outcome</th>
+                <th>Quick Test</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Valid Box (Drill Kit)</strong></td>
+                <td><code>APEX-8822-9911-3344</code></td>
+                <td><code>BOX-APX-0001</code></td>
+                <td class="tabular">150 pts</td>
+                <td><span class="pill pill-active">200 Verified</span></td>
+                <td><a href="/customer.html?code=APEX-8822-9911-3344&serial=BOX-APX-0001" class="btn btn-sm btn-primary">Test Claim</a></td>
+              </tr>
+              <tr>
+                <td><strong>Valid Box (Hammer Drill)</strong></td>
+                <td><code>ROTR-8899-1122-3344</code></td>
+                <td><code>BOX-RHD-0001</code></td>
+                <td class="tabular">180 pts</td>
+                <td><span class="pill pill-active">200 Verified</span></td>
+                <td><a href="/customer.html?code=ROTR-8899-1122-3344&serial=BOX-RHD-0001" class="btn btn-sm btn-primary">Test Claim</a></td>
+              </tr>
+              <tr>
+                <td><strong>Valid Box (Arc Welder)</strong></td>
+                <td><code>WELD-4455-6677-8899</code></td>
+                <td><code>BOX-WLD-0001</code></td>
+                <td class="tabular">250 pts</td>
+                <td><span class="pill pill-active">200 Verified</span></td>
+                <td><a href="/customer.html?code=WELD-4455-6677-8899&serial=BOX-WLD-0001" class="btn btn-sm btn-primary">Test Claim</a></td>
+              </tr>
+              <tr>
+                <td><strong>Duplicate Code Reuse</strong></td>
+                <td><code>USED-1122-3344-5566</code></td>
+                <td><code>BOX-APX-0003</code></td>
+                <td class="tabular">150 pts</td>
+                <td><span class="pill pill-danger">409 Conflict</span></td>
+                <td><a href="/customer.html?code=USED-1122-3344-5566&serial=BOX-APX-0003" class="btn btn-sm btn-secondary">Test Block</a></td>
+              </tr>
+              <tr>
+                <td><strong>Recalled Pallet Batch</strong></td>
+                <td><code>REVK-9900-1122-3344</code></td>
+                <td><code>BOX-ICS-0001</code></td>
+                <td class="tabular">120 pts</td>
+                <td><span class="pill pill-warning">400 Revoked</span></td>
+                <td><a href="/customer.html?code=REVK-9900-1122-3344&serial=BOX-ICS-0001" class="btn btn-sm btn-secondary">Test Recall</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
